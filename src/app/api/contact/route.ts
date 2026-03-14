@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -27,11 +29,16 @@ export async function POST(req: NextRequest) {
     const { error: dbError } = await supabase
       .from("contact_submissions")
       .insert({
-        full_name: fullName,
+        client_slug: "cdn-engineering",
+        name: fullName,
         email,
         phone,
-        project_type: projectType,
-        project_description: projectDescription || null,
+        message: projectDescription || null,
+        source: "website-contact-form",
+        status: "new",
+        metadata: {
+          project_type: projectType,
+        },
       });
 
     if (dbError) {
@@ -53,7 +60,7 @@ export async function POST(req: NextRequest) {
           },
           body: JSON.stringify({
             from: process.env.RESEND_FROM_EMAIL || "noreply@sumorai.ai",
-            to: process.env.RESEND_TO_EMAIL || "info@cdnengineering.com",
+            to: process.env.RESEND_TO_EMAIL || "office@cdneng.com",
             subject: `New project inquiry from ${fullName}`,
             html: `
               <h2>New Contact Form Submission</h2>
@@ -63,7 +70,7 @@ export async function POST(req: NextRequest) {
               <p><strong>Project Type:</strong> ${projectType}</p>
               ${projectDescription ? `<p><strong>Description:</strong> ${projectDescription}</p>` : ""}
               <hr />
-              <p style="color: #8B95A3; font-size: 13px;">Submitted via cdnengineering.com</p>
+              <p style="color: #8B95A3; font-size: 13px;">Submitted via cdneng.com</p>
             `,
           }),
         });
